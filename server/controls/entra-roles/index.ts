@@ -25,11 +25,16 @@ export function roleReadMessage(error: unknown): string {
   return error instanceof Error ? error.message : 'erreur inconnue'
 }
 
-export function eligibleReadMessage(error: unknown): string {
+/**
+ * Message du compte rendu quand les rôles éligibles (PIM) n'ont pas pu être lus, ou null s'il n'y a rien à signaler :
+ * Graph répond 400 dans un tenant sans licence Entra ID P2, où aucun rôle ne peut être éligible.
+ */
+export function eligibleReadMessage(error: unknown): string | null {
+  if (error instanceof GraphError && error.status === 400) return null
   if (error instanceof GraphError && (error.status === 401 || error.status === 403)) {
     return 'Rôles éligibles (PIM) non lus : accorder la permission Graph RoleEligibilitySchedule.Read.Directory (application) pour les inclure. Les rôles actifs sont bien lus.'
   }
-  return `Rôles éligibles (PIM) non lus (licence Entra ID P2 absente ou erreur) : ${error instanceof Error ? error.message : 'erreur inconnue'}. Les rôles actifs sont bien lus.`
+  return `Rôles éligibles (PIM) non lus : ${error instanceof Error ? error.message : 'erreur inconnue'}. Les rôles actifs sont bien lus.`
 }
 
 async function listAll<T>(graph: GraphClient, path: string, schema: z.ZodType<T>): Promise<T[]> {
@@ -98,7 +103,8 @@ export function entraRolesModule(deps: EntraRolesDeps): ControlModule {
             eligible = await listAll(graph, 'roleManagement/directory/roleEligibilitySchedules?$expand=principal', assignmentSchema)
           } catch (error) {
             if (error instanceof CollectionStopped) throw error
-            await ctx.siteError(`${tenant.tenantName} : rôles éligibles`, eligibleReadMessage(error))
+            const message = eligibleReadMessage(error)
+            if (message) await ctx.siteError(`${tenant.tenantName} : rôles éligibles`, message)
           }
 
           // Membres des groupes du tenant : lus une fois par groupe.

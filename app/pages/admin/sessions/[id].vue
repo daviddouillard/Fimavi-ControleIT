@@ -534,15 +534,15 @@ function sendEmails() {
           <UInput
             v-model="search"
             icon="i-lucide-search"
-            placeholder="Rechercher (ressource, bénéficiaire, valideur…)"
+            :placeholder="isEntraRoles ? 'Rechercher (rôle, titulaire, valideur…)' : 'Rechercher (ressource, bénéficiaire, valideur…)'"
             aria-label="Rechercher dans les lignes"
             class="w-full sm:w-80"
           />
           <USelect v-model="filter" :items="[...filters]" icon="i-lucide-list-filter" aria-label="Filtrer par état" class="w-56" />
-          <USelectMenu v-model="siteFilter" :items="siteOptions" multiple icon="i-lucide-globe" :placeholder="isSage ? 'Toutes les sociétés' : 'Tous les sites'" aria-label="Filtrer par site" class="w-48" />
+          <USelectMenu v-model="siteFilter" :items="siteOptions" multiple icon="i-lucide-globe" :placeholder="isSage ? 'Toutes les sociétés' : isEntraRoles || isMailboxes ? 'Tous les tenants' : 'Tous les sites'" aria-label="Filtrer par site" class="w-48" />
           <USelectMenu v-model="assigneeFilter" :items="assigneeOptions" multiple icon="i-lucide-user-round" placeholder="Tous les valideurs" aria-label="Filtrer par valideur" class="w-56" />
-          <USelectMenu v-model="accessFilter" :items="accessOptions" multiple icon="i-lucide-link" :placeholder="isSage ? 'Tous les groupes' : 'Tous les accès'" aria-label="Filtrer par type d'accès" class="w-56" />
-          <USelectMenu v-model="typeFilter" :items="typeOptions" multiple icon="i-lucide-folder" :placeholder="isSage ? 'Tous les comptes' : 'Tous les types'" aria-label="Filtrer par type de ressource" class="w-44" />
+          <USelectMenu v-model="accessFilter" :items="accessOptions" multiple icon="i-lucide-link" :placeholder="isSage ? 'Tous les groupes' : isEntraRoles ? 'Tous les niveaux et écarts' : 'Tous les accès'" aria-label="Filtrer par type d'accès" class="w-56" />
+          <USelectMenu v-model="typeFilter" :items="typeOptions" multiple icon="i-lucide-folder" :placeholder="isSage ? 'Tous les comptes' : isEntraRoles ? 'Tous les types de titulaire' : 'Tous les types'" aria-label="Filtrer par type de ressource" class="w-44" />
         </div>
       </template>
 

@@ -43,3 +43,10 @@ Ces constats sont à traiter dans la première session du modèle.
 - `npm run test` : 152/152, dont 11 nouveaux tests (unitaires et intégration du modèle). Un premier passage lancé en même temps que les E2E avait sauté 29 tests ; relancé seul, tout passe.
 - `npm run test:e2e` : 28/28. Nouveau test : création d'une session « Rôles Entra » avec tenants à cocher.
 - `npm run audit:deps` : aucun avis bloquant après la mise à jour de `cross-spawn`.
+
+## Complément : affichage (2026-12-01)
+
+- Rôles éligibles (PIM) : la réponse 400 de Graph dans un tenant sans licence Entra ID P2 n'est plus affichée comme une erreur, puisqu'aucun rôle n'y peut être éligible. Une permission manquante (401/403) ou une autre erreur reste signalée.
+- Filtres de la session adaptés : « Tous les tenants », « Tous les niveaux et écarts », « Tous les types de titulaire », et recherche « rôle, titulaire, valideur ». Le filtre du modèle boîtes partagées dit aussi « Tous les tenants ».
+- Sécurité : textes d'affichage et message du compte rendu seulement, sans nouvelle route ni donnée.
+- TNR : typecheck OK, `npm run test` 153/153, `npm run test:e2e` 28/28, `npm run audit:deps` sans avis bloquant.

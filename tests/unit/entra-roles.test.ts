@@ -107,3 +107,13 @@ describe('rôles Entra : lignes', () => {
     expect(createSessionSchema.safeParse({ name: 'Rôles T4', template: 'entra-roles', connectionIds: [crypto.randomUUID()] }).success).toBe(true)
   })
 })
+
+describe('rôles Entra : rôles éligibles (PIM)', () => {
+  it('rien à signaler sans licence P2 (400), permission manquante signalée', async () => {
+    const { eligibleReadMessage } = await import('../../server/controls/entra-roles')
+    const { GraphError } = await import('../../server/utils/graph')
+    expect(eligibleReadMessage(new GraphError(400, 'Appel Graph en échec (400)', 'UnknownError'))).toBeNull()
+    expect(eligibleReadMessage(new GraphError(403, 'Appel Graph en échec (403)'))).toContain('RoleEligibilitySchedule.Read.Directory')
+    expect(eligibleReadMessage(new GraphError(500, 'Appel Graph en échec (500)'))).toContain('500')
+  })
+})
