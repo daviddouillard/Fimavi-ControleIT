@@ -1,6 +1,6 @@
 import { and, eq, inArray } from 'drizzle-orm'
 import { createError, defineEventHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
-import { createSessionSchema } from '../../../../shared/schemas/session'
+import { createSessionSchema, TENANT_TEMPLATES } from '../../../../shared/schemas/session'
 import { controlSessions, sharepointSites, tenantConnections } from '../../../db/schema'
 import { startCollection } from '../../../services/collection'
 import { launchCollection } from '../../../services/collectionLauncher'
@@ -17,7 +17,7 @@ export default defineEventHandler(async (event) => {
   const session = await db.transaction(async (tx) => {
     // Seules les données du modèle choisi sont retenues.
     const siteIds = input.template === 'sharepoint-external' ? input.siteIds ?? [] : []
-    const connectionIds = input.template === 'exchange-shared-mailboxes' ? input.connectionIds ?? [] : []
+    const connectionIds = TENANT_TEMPLATES.includes(input.template) ? input.connectionIds ?? [] : []
     if (siteIds.length) {
       const found = await tx.select({ id: sharepointSites.id }).from(sharepointSites)
         .where(and(inArray(sharepointSites.id, siteIds), eq(sharepointSites.enabled, true)))
@@ -33,7 +33,7 @@ export default defineEventHandler(async (event) => {
       description: input.description,
       template: input.template,
       // Services Gandi et accès Sage : aucune option, tout est lu (organisation du jeton, tous les dossiers Sage).
-      config: input.template === 'exchange-shared-mailboxes' ? { connectionIds } : input.template === 'gandi-domains' || input.template === 'sage-access'
+      config: TENANT_TEMPLATES.includes(input.template) ? { connectionIds } : input.template === 'gandi-domains' || input.template === 'sage-access'
         ? {}
         : { siteIds, ...(input.includeGroupGuests ? { includeGroupGuests: true } : {}) },
       dueDate: input.dueDate ? new Date(input.dueDate) : null,

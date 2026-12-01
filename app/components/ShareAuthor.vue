@@ -51,5 +51,6 @@ const probable = computed(() => props.data.sharedByCertain === 'no')
       </span>
     </p>
   </div>
+  <span v-else-if="data.roleName || data.sageDossier" class="text-sm text-muted" title="Pas de N+1 dans l'annuaire (partenaire, application, compte de service) : choisissez le valideur">Aucun</span>
   <span v-else class="text-sm text-muted" title="Aucun événement de partage dans le journal d'audit (180 jours) ou journal non accessible">Inconnu</span>
 </template>

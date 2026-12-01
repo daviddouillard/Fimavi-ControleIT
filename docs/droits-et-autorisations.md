@@ -12,7 +12,9 @@ Une seule inscription d'application, **multi-locataire** :
 |---|---|---|---|
 | `openid`, `profile`, `email` | Déléguée (connexion) | Connexion des utilisateurs (OIDC avec PKCE et nonce) ; aucun accès aux données de l'utilisateur | ☐ |
 | `User.Read.All` | Application | Synchronisation de l'annuaire de chaque tenant (nom, prénom, email, service, compte actif) : choix des valideurs | ☐ |
-| `GroupMember.Read.All` | Application | Modèle « Accès Sage » : membres des groupes Entra COMPTA_USER, MDP_USER et GESTCOM_USER du tenant principal (sous-groupes compris), en lecture seule | ☐ |
+| `GroupMember.Read.All` | Application | Modèle « Accès Sage » : membres des groupes Entra COMPTA_USER, MDP_USER et GESTCOM_USER du tenant principal (sous-groupes compris) ; modèle « Rôles Entra » : membres des groupes du tenant qui portent un rôle. Lecture seule | ☐ |
+| `RoleManagement.Read.Directory` | Application | Modèle « Rôles Entra » : rôles d'annuaire et leurs attributions actives, dans chaque tenant coché. Lecture seule (§3.5) | ☐ |
+| `RoleEligibilitySchedule.Read.Directory` | Application | **Facultatif**, modèle « Rôles Entra » : rôles éligibles PIM (licence Entra ID P2). Sans elle, seuls les rôles actifs sont lus et le compte rendu le signale | ☐ |
 | `Sites.Read.All` | Application | Lecture des sites SharePoint (bibliothèques, éléments, partages) | ☐ |
 | `Sites.Selected` | Application | Porte le **contrôle total site par site** (voir §2) | ☐ |
 | `AuditLogsQuery-SharePoint.Read.All` | Application | Lecture du journal d'audit **SharePoint uniquement** : retrouver qui a créé chaque partage (180 jours) | ☐ |
@@ -113,6 +115,19 @@ Lecture seule, dans chaque tenant analysé :
 - Écart signalé (lignes en tête) : compte Sage d'une personne qui n'est dans aucun des groupes Entra Sage. Si un groupe est illisible, aucun écart n'est signalé (il serait faux) et l'erreur apparaît dans le compte rendu de collecte.
 - La clé n'est envoyée qu'à l'adresse configurée (HTTPS obligatoire, redirections refusées) ; seul le statut HTTP est conservé en cas d'erreur.
 - « Retirer l'accès » crée une action pour l'IT, qui retire le compte du dossier **à la main** dans Sage.
+
+### 3.5 Entra : rôles d'administration (modèle « Rôles Entra »)
+
+| Élément | Valeur | Valider |
+|---|---|---|
+| Source | Microsoft Graph `roleManagement/directory/roleDefinitions`, `roleAssignments?$expand=principal` et, si la permission est accordée, `roleEligibilitySchedules` ; membres des groupes porteurs d'un rôle via `transitiveMembers` | ☐ |
+| Périmètre | Les tenants cochés à la création de la session. Tout compte qui a un rôle d'annuaire, quel qu'il soit (plus de droits qu'un utilisateur standard) : utilisateurs, membres d'un groupe du tenant, groupes des partenaires (GDAP), applications. Les applications Microsoft (rôles internes aux services) sont ignorées | ☐ |
+| Permissions | `RoleManagement.Read.Directory` (obligatoire), `GroupMember.Read.All` (déjà accordée), `RoleEligibilitySchedule.Read.Directory` (facultative, PIM) ; consentement administrateur dans chaque tenant | ☐ |
+
+- Une ligne par titulaire et par rôle (et par groupe intermédiaire, et par type d'attribution : actif ou éligible). Rôles classés « privilégiés » par Microsoft en rouge.
+- Écarts signalés (lignes en tête) : compte de synchronisation AD avec un rôle d'administration, compte désactivé, invité, compte synchronisé depuis l'AD avec un rôle privilégié, compte de travail quotidien (identifiant sans « adm » ni « admin ») avec un rôle.
+- N+1 suggéré comme valideur pour les comptes du tenant ; pour un partenaire, une application ou un compte de service, l'admin choisit.
+- « Retirer le rôle » crée une action pour l'IT, qui retire le rôle **à la main** dans Entra. L'application n'écrit jamais dans Entra.
 
 ## 4. Utilisateurs de l'application
 

@@ -28,6 +28,10 @@ const WORDINGS: Record<string, Record<'keep' | 'remove', DecisionWording>> = {
   'sage-access': {
     keep: { action: 'Valider l\'accès', state: 'Accès validé', description: 'Cette personne a toujours besoin de ce dossier Sage.', placeholder: 'Pourquoi cet accès est-il nécessaire ?' },
     remove: { action: 'Retirer l\'accès', state: 'Accès à retirer', description: 'L\'IT retirera l\'accès à ce dossier dans Sage.', placeholder: 'Pourquoi cet accès doit-il être retiré ?' }
+  },
+  'entra-roles': {
+    keep: { action: 'Valider le rôle', state: 'Rôle validé', description: 'Ce compte a toujours besoin de ce rôle.', placeholder: 'Pourquoi ce rôle est-il nécessaire ?' },
+    remove: { action: 'Retirer le rôle', state: 'Rôle à retirer', description: 'L\'IT retirera ce rôle dans Entra.', placeholder: 'Pourquoi ce rôle doit-il être retiré ?' }
   }
 }
 

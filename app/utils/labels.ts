@@ -32,6 +32,17 @@ const AUDIT_ACTIONS: Record<string, string> = {
 /** Champs d'une ligne collectée, dans l'ordre d'affichage (les champs absents ne sont pas affichés). */
 const ITEM_FIELDS: [key: string, label: string][] = [
   ['tenant', 'Tenant'],
+  ['roleName', 'Rôle Entra'],
+  ['roleNameMicrosoft', 'Nom Microsoft du rôle'],
+  ['roleLevel', 'Niveau de privilège'],
+  ['roleAssignment', 'Attribution'],
+  ['roleScope', 'Périmètre (unité administrative)'],
+  ['principalName', 'Titulaire'],
+  ['principalUpn', 'Compte'],
+  ['principalKind', 'Type de titulaire'],
+  ['principalOrigin', 'Origine du compte'],
+  ['partnerName', 'Partenaire'],
+  ['viaGroup', 'Rôle obtenu via le groupe'],
   ['sageDossier', 'Dossier Sage'],
   ['sageSite', 'Site Sage'],
   ['sageLogin', 'Compte Sage'],

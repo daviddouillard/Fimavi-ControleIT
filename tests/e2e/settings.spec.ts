@@ -115,3 +115,16 @@ test('modèle « Accès Sage » : API signalée non configurée, session sans si
   await expect(dialog.getByRole('checkbox')).toHaveCount(0)
   await expect(dialog.getByRole('button', { name: 'Créer et lire les accès Sage' })).toBeEnabled()
 })
+
+test('modèle « Rôles Entra » : tenants à cocher, création possible', async ({ page, baseURL }) => {
+  await loginAs(page.context(), baseURL!, USERS.admin)
+  await page.goto('/admin')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'Nouvelle session' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Rôles Entra (comptes à privilèges)' }).click()
+  await dialog.getByRole('textbox').first().fill('Rôles Entra T4')
+  await expect(dialog.getByText('Tenants à analyser')).toBeVisible()
+  await expect(dialog.getByRole('button', { name: 'Créer et lire les rôles Entra' })).toBeVisible()
+})

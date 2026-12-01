@@ -5,7 +5,8 @@ import { FIELD_NAME, FIELD_PENDING, textToDoc, type RichNode } from './richText'
 const SUBJECTS: Record<string, string> = {
   'exchange-shared-mailboxes': 'accès aux boîtes partagées',
   'gandi-domains': 'services Gandi à renouveler ?',
-  'sage-access': 'accès Sage'
+  'sage-access': 'accès Sage',
+  'entra-roles': 'rôles d\'administration Entra'
 }
 
 export const defaultEmailSubject = (sessionName: string, template?: string) =>
@@ -74,6 +75,22 @@ export const DEFAULT_SAGE_EMAIL_MESSAGE = [
   ''
 ].join('\n')
 
+/** Message par défaut du modèle « Rôles Entra ». */
+export const DEFAULT_ENTRA_ROLES_EMAIL_MESSAGE = [
+  `Bonjour ${FIELD_NAME},`,
+  '',
+  FIELD_PENDING,
+  '',
+  'Je vous ai confié des rôles d\'administration Microsoft 365 (Entra) à vérifier : des comptes qui ont plus de droits qu\'un utilisateur classique (gérer des comptes, des mots de passe, des licences, la messagerie, la sécurité…).',
+  '',
+  'Pourquoi ? Ces droits restent en place après un changement de poste, la fin d\'une mission ou d\'un contrat de prestataire. Un compte qui garde des droits d\'administration inutiles est une cible de choix en cas d\'attaque. Faire le point régulièrement protège tout le groupe. Vous êtes le mieux placé pour savoir si ces rôles sont toujours justifiés.',
+  '',
+  'Ce que je vous demande : pour chaque ligne, indiquez si le rôle doit être conservé ou retiré, ou signalez qu\'il ne vous concerne pas. Ajoutez un court commentaire à chaque réponse. Si vous demandez le retrait, je m\'occupe de retirer le rôle.',
+  '',
+  'Merci par avance de votre retour.',
+  ''
+].join('\n')
+
 /** Signature intégrée au message par défaut (modifiable dans le corps du message avant chaque envoi). */
 const DEFAULT_SIGNATURE: RichNode[] = [
   { type: 'paragraph', content: [{ type: 'text', text: 'Cordialement,' }] },
@@ -91,7 +108,7 @@ const BOLD_LEADS = ['Pourquoi ?', 'Ce que je vous demande :']
 export const defaultEmailDoc = (template?: string): RichNode => {
   const text = template === 'exchange-shared-mailboxes'
     ? DEFAULT_MAILBOX_EMAIL_MESSAGE
-    : template === 'gandi-domains' ? DEFAULT_DOMAIN_EMAIL_MESSAGE : template === 'sage-access' ? DEFAULT_SAGE_EMAIL_MESSAGE : DEFAULT_EMAIL_MESSAGE
+    : template === 'gandi-domains' ? DEFAULT_DOMAIN_EMAIL_MESSAGE : template === 'sage-access' ? DEFAULT_SAGE_EMAIL_MESSAGE : template === 'entra-roles' ? DEFAULT_ENTRA_ROLES_EMAIL_MESSAGE : DEFAULT_EMAIL_MESSAGE
   const message = textToDoc(text).content ?? []
   const content = message.map((paragraph) => {
     const text = paragraph.content?.[0]?.text ?? ''

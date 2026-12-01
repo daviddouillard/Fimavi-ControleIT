@@ -4,8 +4,12 @@ export const CONTROL_TEMPLATES = {
   'sharepoint-external': 'Droits SharePoint externes',
   'exchange-shared-mailboxes': 'Accès aux boîtes partagées',
   'gandi-domains': 'Services Gandi (domaines, certificats, hébergements)',
-  'sage-access': 'Accès Sage'
+  'sage-access': 'Accès Sage',
+  'entra-roles': 'Rôles Entra (comptes à privilèges)'
 } as const
+
+/** Modèles qui analysent les tenants cochés à la création de la session. */
+export const TENANT_TEMPLATES: readonly ControlTemplate[] = ['exchange-shared-mailboxes', 'entra-roles']
 
 export type ControlTemplate = keyof typeof CONTROL_TEMPLATES
 
@@ -25,7 +29,7 @@ export const createSessionSchema = z.object({
 }).refine(s => s.template !== 'sharepoint-external' || (s.siteIds?.length ?? 0) > 0, {
   message: 'Sélectionnez au moins un site SharePoint',
   path: ['siteIds']
-}).refine(s => s.template !== 'exchange-shared-mailboxes' || (s.connectionIds?.length ?? 0) > 0, {
+}).refine(s => !TENANT_TEMPLATES.includes(s.template) || (s.connectionIds?.length ?? 0) > 0, {
   message: 'Sélectionnez au moins un tenant',
   path: ['connectionIds']
 })
