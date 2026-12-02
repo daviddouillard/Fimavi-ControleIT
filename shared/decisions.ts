@@ -32,6 +32,10 @@ const WORDINGS: Record<string, Record<'keep' | 'remove', DecisionWording>> = {
   'entra-roles': {
     keep: { action: 'Valider le rôle', state: 'Rôle validé', description: 'Ce compte a toujours besoin de ce rôle.', placeholder: 'Pourquoi ce rôle est-il nécessaire ?' },
     remove: { action: 'Retirer le rôle', state: 'Rôle à retirer', description: 'L\'IT retirera ce rôle dans Entra.', placeholder: 'Pourquoi ce rôle doit-il être retiré ?' }
+  },
+  'ad-privileged': {
+    keep: { action: 'Valider l\'appartenance', state: 'Appartenance validée', description: 'Ce compte a toujours besoin des droits de ce groupe.', placeholder: 'Pourquoi ce compte a-t-il besoin de ces droits ?' },
+    remove: { action: 'Retirer du groupe', state: 'À retirer du groupe', description: 'L\'IT retirera ce compte du groupe dans l\'AD.', placeholder: 'Pourquoi ce compte doit-il être retiré ?' }
   }
 }
 

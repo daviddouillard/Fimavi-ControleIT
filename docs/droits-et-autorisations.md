@@ -129,6 +129,20 @@ Lecture seule, dans chaque tenant analysé :
 - N+1 suggéré comme valideur pour les comptes du tenant ; pour un partenaire, une application ou un compte de service, l'admin choisit.
 - « Retirer le rôle » crée une action pour l'IT, qui retire le rôle **à la main** dans Entra. L'application n'écrit jamais dans Entra.
 
+### 3.6 Active Directory : comptes à privilèges (modèle « Comptes à privilèges AD »)
+
+| Élément | Valeur | Valider |
+|---|---|---|
+| Source | Fichier CSV produit par le script `comptes-privilegies-ad.ps1` (téléchargeable dans la fenêtre de création de session), déposé par l'admin. **L'application n'a aucun accès à l'AD** | ☐ |
+| Exécution du script | Sur un serveur du domaine qui a le module ActiveDirectory (RSAT), avec un simple compte du domaine : lecture seule, aucune modification, aucun mot de passe lu | ☐ |
+| Périmètre | Membres (groupes imbriqués développés) des groupes à privilèges intégrés, trouvés par SID, des groupes maison passés en paramètre `-GroupesSupplementaires`, et comptes marqués `adminCount=1` sans groupe à privilèges | ☐ |
+| Fichier | Contient des informations sensibles (comptes d'administration, dates de connexion) : à déposer puis supprimer du poste, ne pas l'envoyer par email | ☐ |
+
+- Une ligne par compte et par groupe (et par groupe intermédiaire). Admins du domaine, Administrateurs de l'entreprise, Administrateurs du schéma et Administrateurs en rouge.
+- Écarts signalés (lignes en tête) : compte désactivé encore dans un groupe, ancien compte à privilèges (adminCount sans groupe), aucune connexion depuis plus de 90 jours, mot de passe qui n'expire jamais ou inchangé depuis plus d'un an, compte de travail quotidien (identifiant sans « adm », « admin » ni nom de compte de service) dans un groupe d'administration. Dates comparées à la date de l'export.
+- Pas de valideur suggéré : l'admin choisit.
+- « Retirer du groupe » crée une action pour l'IT, qui retire le compte du groupe **à la main** dans l'AD.
+
 ## 4. Utilisateurs de l'application
 
 ### 4.1 Qui peut se connecter

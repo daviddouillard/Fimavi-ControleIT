@@ -2,7 +2,7 @@
 /**
  * Bénéficiaire d'un partage (nom, adresse, type d'accès et droit), titulaire d'un accès à une boîte partagée,
  * échéance d'un service Gandi (date, renouvellement automatique), personne ayant un compte Sage (groupes Entra, écart)
- * ou titulaire d'un rôle Entra (type de compte, origine, groupe, écart).
+ * titulaire d'un rôle Entra (type de compte, origine, groupe, écart) ou compte d'un groupe AD à privilèges.
  */
 const props = defineProps<{ data: Record<string, string> }>()
 
@@ -10,6 +10,9 @@ const domain = computed(() => !!props.data.domain)
 /** Jours restants avant l'échéance du domaine (négatif : échu). */
 const daysLeft = computed(() => props.data.domainExpiresAt ? Math.floor((new Date(props.data.domainExpiresAt).getTime() - Date.now()) / 86_400_000) : null)
 const parsed = computed(() => {
+  if (props.data.adGroup) {
+    return { name: props.data.principalName ?? props.data.adAccount ?? '—', email: props.data.adAccount ?? null }
+  }
   if (props.data.roleName) {
     return { name: props.data.principalName ?? '—', email: props.data.principalUpn ?? props.data.principalOrigin ?? null }
   }
@@ -54,6 +57,8 @@ const anonymous = computed(() => props.data.access?.includes('Tout le monde'))
         <UBadge v-if="data.right" icon="i-lucide-key-round" :color="data.rightKey === 'full' ? 'warning' : 'neutral'" variant="soft" size="sm" :label="data.right" />
         <UBadge v-if="data.principalKind" :icon="data.partnerName ? 'i-lucide-handshake' : data.principalKind === 'Application' ? 'i-lucide-app-window' : 'i-lucide-user'" color="neutral" variant="soft" size="sm" :label="data.principalKind" />
         <UBadge v-if="data.principalUpn && data.principalOrigin" icon="i-lucide-server" color="neutral" variant="soft" size="sm" :label="data.principalOrigin" />
+        <UBadge v-if="data.adStatus === 'Désactivé' && !data.anomaly" icon="i-lucide-user-x" color="warning" variant="soft" size="sm" label="Compte désactivé" />
+        <UBadge v-if="data.adViaGroup" icon="i-lucide-users" color="neutral" variant="soft" size="sm" :label="`Via le groupe ${data.adViaGroup}`" />
         <UBadge v-if="data.viaGroup" icon="i-lucide-users" color="neutral" variant="soft" size="sm" :label="`Via le groupe ${data.viaGroup}`" />
         <UBadge v-if="data.anomaly" icon="i-lucide-triangle-alert" color="error" variant="soft" size="sm" :label="data.anomaly" />
         <UBadge v-else-if="data.entraGroups" icon="i-lucide-users" color="neutral" variant="soft" size="sm" :label="data.entraGroups" />

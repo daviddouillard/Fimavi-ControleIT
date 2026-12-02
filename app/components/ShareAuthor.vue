@@ -51,6 +51,15 @@ const probable = computed(() => props.data.sharedByCertain === 'no')
       </span>
     </p>
   </div>
+  <div v-else-if="data.adGroup" class="space-y-0.5 text-sm" title="Dernière connexion connue de l'AD (à 14 jours près), à la date de l'export">
+    <p class="flex items-center gap-1.5">
+      <UIcon name="i-lucide-log-in" class="size-4 shrink-0 text-muted" />
+      {{ data.adLastLogon && data.adLastLogon !== 'Jamais' ? formatDate(data.adLastLogon) : 'Jamais connecté' }}
+    </p>
+    <p v-if="data.adPasswordLastSet" class="text-xs text-muted">
+      Mot de passe : {{ data.adPasswordLastSet === 'Jamais' ? 'jamais changé' : `changé le ${formatDate(data.adPasswordLastSet)}` }}
+    </p>
+  </div>
   <span v-else-if="data.roleName || data.sageDossier" class="text-sm text-muted" title="Pas de N+1 dans l'annuaire (partenaire, application, compte de service) : choisissez le valideur">Aucun</span>
   <span v-else class="text-sm text-muted" title="Aucun événement de partage dans le journal d'audit (180 jours) ou journal non accessible">Inconnu</span>
 </template>

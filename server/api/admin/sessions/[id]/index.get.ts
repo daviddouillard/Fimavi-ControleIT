@@ -44,5 +44,7 @@ export default defineEventHandler(async (event) => {
     listNotifications(db, session.id),
     latestRun(db, session.id)
   ])
-  return { session, items, assignees, notifications, run }
+  // La configuration n'est pas utile à l'écran (et contient toutes les lignes d'un fichier AD) : non envoyée.
+  const { config: _config, ...summary } = session
+  return { session: summary, items, assignees, notifications, run }
 })

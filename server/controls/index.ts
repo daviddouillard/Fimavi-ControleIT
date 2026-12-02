@@ -6,6 +6,7 @@ import { graphClient } from '../utils/graph'
 import { sageClient } from '../utils/sageApi'
 import { homeTenant } from '../utils/tenants'
 import { parseSageGroups, sageAccessModule } from './sage-access'
+import { adPrivilegedModule } from './ad-privileged'
 import { entraRolesModule } from './entra-roles'
 import { sharedMailboxModule } from './exchange-shared-mailboxes'
 import { gandiDomainsModule } from './gandi-domains'
@@ -27,7 +28,8 @@ export function controlModule(template: string): ControlModule {
         groups: parseSageGroups(config.sageGroups)
       })
     },
-    'entra-roles': () => entraRolesModule({ graphFor: tenant => graphClient(tenant) })
+    'entra-roles': () => entraRolesModule({ graphFor: tenant => graphClient(tenant) }),
+    'ad-privileged': () => adPrivilegedModule()
   }
   const factory = modules[template as ControlTemplate]
   if (!factory) throw new Error(`Modèle de contrôle inconnu : ${template}`)

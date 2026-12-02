@@ -9,7 +9,8 @@ import { useDb } from '../../utils/db'
  * ni les lignes clôturées sans validation par l'admin.
  */
 /** Champs réservés à l'IT (suggestion de valideur, adresse technique), retirés avant envoi au valideur. */
-const ADMIN_ONLY_FIELDS = ['suggestedValidatorId', 'suggestedValidatorName', 'objectUrl']
+// adDescription : la description d'un compte AD contient parfois des notes sensibles (mot de passe provisoire…).
+const ADMIN_ONLY_FIELDS = ['suggestedValidatorId', 'suggestedValidatorName', 'objectUrl', 'adDescription']
 
 export default defineEventHandler(async (event) => {
   const user = await requireUser(event)

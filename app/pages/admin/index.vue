@@ -40,9 +40,33 @@ const isMailboxes = computed(() => form.template === 'exchange-shared-mailboxes'
 const isDomains = computed(() => form.template === 'gandi-domains')
 const isSage = computed(() => form.template === 'sage-access')
 const isEntraRoles = computed(() => form.template === 'entra-roles')
+const isAd = computed(() => form.template === 'ad-privileged')
+/** Modèle AD : fichier CSV du script, lu dans le navigateur puis contrôlé ligne à ligne par le serveur. */
+const adFile = ref<{ name: string, lines: number } | null>(null)
+const adFileError = ref<string | null>(null)
+async function pickAdFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  form.adCsv = undefined
+  form.adFileName = undefined
+  adFile.value = null
+  adFileError.value = null
+  if (!file) return
+  if (file.size > 1_500_000) {
+    adFileError.value = 'Fichier trop volumineux : 1,5 Mo au plus.'
+    input.value = ''
+    return
+  }
+  const content = await file.text()
+  form.adCsv = content
+  form.adFileName = file.name
+  adFile.value = { name: file.name, lines: Math.max(content.split(/\r?\n/).filter(l => l.trim()).length - 1, 0) }
+}
 /** Modèles qui analysent les tenants cochés (boîtes partagées, rôles Entra). */
 const byTenant = computed(() => TENANT_TEMPLATES.includes(form.template))
-const canCreate = computed(() => isDomains.value || isSage.value || (byTenant.value ? !!form.connectionIds?.length : !!form.siteIds?.length))
+const canCreate = computed(() => isAd.value
+  ? !!form.adCsv
+  : isDomains.value || isSage.value || (byTenant.value ? !!form.connectionIds?.length : !!form.siteIds?.length))
 function toggleSite(siteId: string, checked: boolean) {
   const current = form.siteIds ?? []
   form.siteIds = checked ? [...new Set([...current, siteId])] : current.filter(s => s !== siteId)
@@ -54,10 +78,12 @@ async function createSession() {
     const session = await $fetch('/api/admin/sessions', { method: 'POST', body: form })
     createOpen.value = false
     form.name = ''
+    form.adCsv = undefined
+    adFile.value = null
     await navigateTo(`/admin/sessions/${session.id}`)
   } catch (e) {
     const message = (e as { data?: { message?: string } }).data?.message
-    toast.add({ title: 'Création impossible', description: message ?? 'Vérifiez le nom (3 caractères minimum) et les sites ou tenants.', color: 'error' })
+    toast.add({ title: 'Création impossible', description: message ?? 'Vérifiez le nom (3 caractères minimum) et les sites, tenants ou le fichier.', color: 'error' })
   } finally {
     creating.value = false
   }
@@ -202,7 +228,7 @@ const kpis = computed(() => [
           <UIcon name="i-lucide-shield-x" class="size-5 text-error" />
           <h2 class="text-lg font-semibold">Actions à faire ({{ remediations.length }})</h2>
         </div>
-        <p class="text-sm text-muted">Retirez l'accès dans SharePoint, Exchange, Sage ou Entra, ou désactivez le renouvellement chez Gandi, puis cliquez sur « Fait ».</p>
+        <p class="text-sm text-muted">Retirez l'accès dans SharePoint, Exchange, Sage, Entra ou l'AD, ou désactivez le renouvellement chez Gandi, puis cliquez sur « Fait ».</p>
       </div>
       <div v-if="!remediations.length" class="flex items-center gap-3 rounded-xl border border-dashed border-default p-5 text-muted">
         <UIcon name="i-lucide-party-popper" class="size-6" /> Rien à retirer pour le moment.
@@ -268,6 +294,24 @@ const kpis = computed(() => [
               />
             </div>
           </fieldset>
+          <fieldset v-if="isAd" class="space-y-2">
+            <legend class="mb-1 text-sm font-medium">Fichier du script AD</legend>
+            <p class="text-sm text-muted">
+              Lancez <a href="/scripts/comptes-privilegies-ad.ps1" download class="text-primary hover:underline">le script comptes-privilegies-ad.ps1</a>
+              sur un serveur du domaine, puis déposez ici le fichier CSV qu'il produit.
+            </p>
+            <input
+              type="file"
+              accept=".csv,text/csv"
+              aria-label="Fichier CSV des comptes à privilèges AD"
+              class="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary/10 file:px-3 file:py-1.5 file:text-primary"
+              @change="pickAdFile"
+            >
+            <p v-if="adFileError" class="text-sm text-error">{{ adFileError }}</p>
+            <p v-else-if="adFile" class="flex items-center gap-1.5 text-sm text-success">
+              <UIcon name="i-lucide-check" class="size-4" /> {{ adFile.name }} · {{ adFile.lines }} ligne(s) à contrôler
+            </p>
+          </fieldset>
           <p class="text-sm text-muted">
             {{ isMailboxes
               ? 'La lecture des accès aux boîtes partagées (accès total, envoyer en tant que, envoyer de la part de) démarre dès la création.'
@@ -277,6 +321,8 @@ const kpis = computed(() => [
                   ? 'La lecture des comptes Sage de tous les dossiers, rapprochés des groupes Entra Sage, démarre dès la création. Les comptes de personnes hors de ces groupes sont signalés en premier.'
                   : isEntraRoles
                     ? 'La lecture des rôles Entra (tout compte qui a plus de droits qu’un utilisateur standard, partenaires compris) démarre dès la création. Les écarts sont signalés en premier.'
+                  : isAd
+                    ? 'Chaque ligne du fichier est contrôlée à la création : une ligne par compte et par groupe à privilèges. Les écarts (compte désactivé, inactif, mot de passe ancien…) sont signalés en premier.'
                   : 'La recherche des partages externes démarre dès la création.' }}
           </p>
         </form>
@@ -288,7 +334,7 @@ const kpis = computed(() => [
           :loading="creating"
           :disabled="!canCreate"
         >
-          {{ isMailboxes ? 'Créer et lire les accès' : isDomains ? 'Créer et lire les services Gandi' : isSage ? 'Créer et lire les accès Sage' : isEntraRoles ? 'Créer et lire les rôles Entra' : 'Créer et rechercher les partages' }}
+          {{ isMailboxes ? 'Créer et lire les accès' : isDomains ? 'Créer et lire les services Gandi' : isSage ? 'Créer et lire les accès Sage' : isEntraRoles ? 'Créer et lire les rôles Entra' : isAd ? 'Créer et importer le fichier' : 'Créer et rechercher les partages' }}
         </UButton>
       </template>
     </UModal>

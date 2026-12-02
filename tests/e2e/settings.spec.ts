@@ -128,3 +128,30 @@ test('modèle « Rôles Entra » : tenants à cocher, création possible', async
   await expect(dialog.getByText('Tenants à analyser')).toBeVisible()
   await expect(dialog.getByRole('button', { name: 'Créer et lire les rôles Entra' })).toBeVisible()
 })
+
+test('modèle « Comptes à privilèges AD » : fichier du script déposé, lignes importées', async ({ page, baseURL }) => {
+  await loginAs(page.context(), baseURL!, USERS.admin)
+  await page.goto('/admin')
+  await page.waitForLoadState('networkidle')
+  await page.getByRole('button', { name: 'Nouvelle session' }).click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('combobox').click()
+  await page.getByRole('option', { name: 'Comptes à privilèges AD (fichier du script)' }).click()
+  await dialog.getByRole('textbox').first().fill('Comptes AD T4')
+  const create = dialog.getByRole('button', { name: 'Créer et importer le fichier' })
+  await expect(create).toBeDisabled()
+
+  const header = 'Domaine;Groupe;GroupeSid;Compte;Nom;Type;Actif;ViaGroupe;DerniereConnexion;MdpChangeLe;MdpNExpireJamais;AdminCount;Description;DateExport'
+  // Fichier refusé par le serveur : message lisible, la fenêtre reste ouverte.
+  await dialog.getByLabel('Fichier CSV des comptes à privilèges AD').setInputFiles({ name: 'faux.csv', mimeType: 'text/csv', buffer: Buffer.from('Nom;Prénom\nA;B') })
+  await create.click()
+  await expect(page.getByText(/Colonnes inattendues/)).toBeVisible()
+
+  const csv = [header, 'fimavi.local;Admins du domaine;S-1-5-21-1-2-3-512;jdupont;Jean Dupont;Utilisateur;Non;;2025-04-10;2024-01-08;Non;1;;2026-12-02'].join('\r\n')
+  await dialog.getByLabel('Fichier CSV des comptes à privilèges AD').setInputFiles({ name: 'comptes-privilegies-ad.csv', mimeType: 'text/csv', buffer: Buffer.from(`﻿${csv}`) })
+  await expect(dialog.getByText('comptes-privilegies-ad.csv · 1 ligne(s) à contrôler')).toBeVisible()
+  await create.click()
+  await page.waitForURL(/\/admin\/sessions\//)
+  await expect(page.getByText('Compte désactivé dans un groupe à privilèges').first()).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText('Admins du domaine').first()).toBeVisible()
+})

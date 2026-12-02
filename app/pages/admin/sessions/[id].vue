@@ -32,6 +32,8 @@ const isDomains = computed(() => session.value?.template === 'gandi-domains')
 const isSage = computed(() => session.value?.template === 'sage-access')
 /** Modèle rôles Entra : le tenant tient lieu de site, le rôle de ressource, le titulaire de bénéficiaire ; N+1 suggéré. */
 const isEntraRoles = computed(() => session.value?.template === 'entra-roles')
+/** Modèle comptes à privilèges AD (fichier du script) : le domaine tient lieu de site, le groupe de ressource, le compte de bénéficiaire ; dernière connexion à la place de l'auteur. */
+const isAd = computed(() => session.value?.template === 'ad-privileged')
 const wording = (decision: 'keep' | 'remove') => decisionWording(decision, session.value?.template)
 const editable = computed(() => session.value?.status !== 'closed')
 /** Ligne (ré)assignable : sans réponse, ou signalée comme mal attribuée, et non clôturée. */
@@ -69,8 +71,8 @@ const typeFilter = ref<string[]>([])
 /** Valeurs distinctes d'un champ, triées, pour les listes de filtres. */
 const distinct = (pick: (item: Item) => string | null | undefined) =>
   [...new Set((data.value?.items ?? []).map(pick).filter((v): v is string => !!v))].sort((a, b) => a.localeCompare(b, 'fr'))
-const placeOf = (item: Item) => item.data.sageDossier ?? item.data.site ?? item.data.tenant ?? item.data.gandiKind ?? (item.data.tld ? `Domaine .${item.data.tld}` : undefined)
-const accessOf = (item: Item) => item.data.anomaly ?? item.data.roleLevel ?? item.data.entraGroups ?? item.data.access ?? item.data.right ?? (item.data.autorenew ? `Renouvellement auto ${item.data.autorenew.toLowerCase()}` : undefined)
+const placeOf = (item: Item) => item.data.sageDossier ?? item.data.site ?? item.data.tenant ?? item.data.adDomain ?? item.data.gandiKind ?? (item.data.tld ? `Domaine .${item.data.tld}` : undefined)
+const accessOf = (item: Item) => item.data.anomaly ?? item.data.roleLevel ?? item.data.adGroupLevel ?? item.data.entraGroups ?? item.data.access ?? item.data.right ?? (item.data.autorenew ? `Renouvellement auto ${item.data.autorenew.toLowerCase()}` : undefined)
 const siteOptions = computed(() => distinct(placeOf))
 const assigneeOptions = computed(() => [NO_ASSIGNEE, ...distinct(i => i.assigneeName)])
 const accessOptions = computed(() => distinct(accessOf))
@@ -90,19 +92,19 @@ const matchesState = (item: Item) => {
   }
 }
 const inList = (selected: string[], value: string | null | undefined) => !selected.length || selected.includes(value ?? '')
-const searchText = (item: Item) => [item.label, item.data.resource, item.data.beneficiary, item.data.site, item.data.mailbox, item.data.mailboxName, item.data.trustee, item.data.trusteeName, item.data.right, item.data.domain, item.data.domainOwner, item.data.gandiKind, item.data.product, item.data.altnames, item.data.hostingDomain, item.data.sageDossier, item.data.sageLogin, item.data.sageAccountType, item.data.personName, item.data.adAccount, item.data.entraGroups, item.data.anomaly, item.data.roleName, item.data.roleNameMicrosoft, item.data.roleLevel, item.data.principalName, item.data.principalUpn, item.data.principalKind, item.data.partnerName, item.data.viaGroup, item.data.sharedBy, item.data.suggestedValidatorName, item.assigneeName, item.comment]
+const searchText = (item: Item) => [item.label, item.data.resource, item.data.beneficiary, item.data.site, item.data.mailbox, item.data.mailboxName, item.data.trustee, item.data.trusteeName, item.data.right, item.data.domain, item.data.domainOwner, item.data.gandiKind, item.data.product, item.data.altnames, item.data.hostingDomain, item.data.sageDossier, item.data.sageLogin, item.data.sageAccountType, item.data.personName, item.data.adAccount, item.data.entraGroups, item.data.anomaly, item.data.roleName, item.data.roleNameMicrosoft, item.data.roleLevel, item.data.principalName, item.data.principalUpn, item.data.principalKind, item.data.partnerName, item.data.viaGroup, item.data.adGroup, item.data.adGroupLevel, item.data.adViaGroup, item.data.adDescription, item.data.sharedBy, item.data.suggestedValidatorName, item.assigneeName, item.comment]
   .filter(Boolean).join(' ').toLocaleLowerCase('fr')
 
 // Tri par colonne (clic sur l'en-tête : croissant, puis décroissant).
 type SortKey = 'rowNumber' | 'site' | 'resource' | 'beneficiary' | 'author' | 'assignee' | 'state' | 'remediation'
 const sort = ref<{ key: SortKey, desc: boolean }>({ key: 'rowNumber', desc: false })
-const resourceName = (item: Item) => item.data.roleName ? item.data.roleName : item.data.sageDossier ? item.data.sageDossier : item.data.domain ? item.data.domain : item.data.mailbox ? item.data.mailboxName || item.data.mailbox : (item.data.resource ?? item.label).split(' / ').at(-1) ?? ''
+const resourceName = (item: Item) => item.data.adGroup ? item.data.adGroup : item.data.roleName ? item.data.roleName : item.data.sageDossier ? item.data.sageDossier : item.data.domain ? item.data.domain : item.data.mailbox ? item.data.mailboxName || item.data.mailbox : (item.data.resource ?? item.label).split(' / ').at(-1) ?? ''
 const sortValue: Record<SortKey, (item: Item) => string | number> = {
   rowNumber: i => i.rowNumber,
   site: i => placeOf(i) ?? '',
   resource: resourceName,
   beneficiary: i => i.data.principalName ?? i.data.personName ?? i.data.beneficiary ?? i.data.trusteeName ?? i.data.trustee ?? i.data.domainExpiresAt ?? '',
-  author: i => i.data.sharedBy ?? i.data.suggestedValidatorName ?? '￿',
+  author: i => i.data.sharedBy ?? i.data.suggestedValidatorName ?? (i.data.adLastLogon === 'Jamais' ? '' : i.data.adLastLogon) ?? '￿',
   assignee: i => i.assigneeName ?? '',
   state: i => itemState(i).label,
   remediation: i => i.remediationStatus ?? ''
@@ -185,20 +187,20 @@ const columns: TableColumn<Item>[] = [
     })
   },
   { accessorKey: 'rowNumber', header: sortHeader('#', 'rowNumber') },
-  { id: 'site', header: () => sortHeader(isMailboxes.value || isEntraRoles.value ? 'Tenant' : isDomains.value ? 'Type' : isSage.value ? 'Dossier Sage' : 'Site', 'site')(), cell: ({ row }) => h('span', { class: 'whitespace-nowrap font-medium' }, placeOf(row.original) ?? '—') },
+  { id: 'site', header: () => sortHeader(isAd.value ? 'Domaine' : isMailboxes.value || isEntraRoles.value ? 'Tenant' : isDomains.value ? 'Type' : isSage.value ? 'Dossier Sage' : 'Site', 'site')(), cell: ({ row }) => h('span', { class: 'whitespace-nowrap font-medium' }, placeOf(row.original) ?? '—') },
   {
     id: 'resource',
-    header: () => sortHeader(isMailboxes.value ? 'Boîte partagée' : isDomains.value ? 'Nom' : isSage.value ? 'Dossier et compte' : isEntraRoles.value ? 'Rôle Entra' : 'Ressource', 'resource')(),
+    header: () => sortHeader(isMailboxes.value ? 'Boîte partagée' : isDomains.value ? 'Nom' : isSage.value ? 'Dossier et compte' : isEntraRoles.value ? 'Rôle Entra' : isAd.value ? 'Groupe AD' : 'Ressource', 'resource')(),
     cell: ({ row }) => h('div', { class: 'min-w-64 max-w-md 2xl:max-w-xl' }, [h(ShareResource, { data: row.original.data, label: row.original.label })])
   },
   {
     id: 'beneficiary',
-    header: () => sortHeader(isMailboxes.value ? 'Titulaire et droit' : isDomains.value ? 'Échéance' : isSage.value ? 'Personne et groupes' : isEntraRoles.value ? 'Titulaire' : 'Bénéficiaire', 'beneficiary')(),
+    header: () => sortHeader(isMailboxes.value ? 'Titulaire et droit' : isDomains.value ? 'Échéance' : isSage.value ? 'Personne et groupes' : isEntraRoles.value ? 'Titulaire' : isAd.value ? 'Compte' : 'Bénéficiaire', 'beneficiary')(),
     cell: ({ row }) => h('div', { class: 'min-w-56 max-w-xs 2xl:max-w-sm' }, [h(ShareBeneficiary, { data: row.original.data })])
   },
   {
     id: 'author',
-    header: () => sortHeader(isSage.value || isEntraRoles.value ? 'N+1 suggéré' : 'Partagé par', 'author')(),
+    header: () => sortHeader(isSage.value || isEntraRoles.value ? 'N+1 suggéré' : isAd.value ? 'Dernière connexion' : 'Partagé par', 'author')(),
     cell: ({ row }) => h('div', { class: 'min-w-44 max-w-xs' }, [h(ShareAuthor, {
       'data': row.original.data,
       'assignable': editable.value && isPending(row.original),
@@ -485,7 +487,7 @@ function sendEmails() {
     <UCard v-if="run">
       <template #header>
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h2 class="font-medium">{{ isMailboxes ? 'Lecture des accès aux boîtes partagées' : isDomains ? 'Lecture des services Gandi' : isSage ? 'Lecture des accès Sage' : isEntraRoles ? 'Lecture des rôles Entra' : 'Collecte des partages' }}</h2>
+          <h2 class="font-medium">{{ isMailboxes ? 'Lecture des accès aux boîtes partagées' : isDomains ? 'Lecture des services Gandi' : isSage ? 'Lecture des accès Sage' : isEntraRoles ? 'Lecture des rôles Entra' : isAd ? 'Import du fichier AD' : 'Collecte des partages' }}</h2>
           <UButton
             v-if="session.status === 'draft' && run.status !== 'running'"
             icon="i-lucide-refresh-cw"
@@ -500,10 +502,10 @@ function sendEmails() {
       <div class="space-y-2 text-sm">
         <p v-if="run.status === 'running'" class="flex flex-wrap items-center gap-2">
           <UIcon name="i-lucide-loader-circle" class="animate-spin" />
-          En cours : {{ isMailboxes || isEntraRoles ? 'tenant' : isDomains || isSage ? 'étape' : 'site' }} {{ Math.min((progress.sitesDone ?? 0) + 1, progress.sitesTotal ?? 1) }}/{{ progress.sitesTotal ?? '?' }}
+          En cours : {{ isMailboxes || isEntraRoles ? 'tenant' : isAd ? 'domaine' : isDomains || isSage ? 'étape' : 'site' }} {{ Math.min((progress.sitesDone ?? 0) + 1, progress.sitesTotal ?? 1) }}/{{ progress.sitesTotal ?? '?' }}
           <span v-if="progress.site" class="text-muted break-all">({{ progress.site }})</span>
           <template v-if="isMailboxes">· boîtes partagées lues {{ progress.mailboxesDone ?? 0 }}/{{ progress.mailboxesTotal ?? '?' }}</template>
-          <template v-else-if="!isDomains && !isSage && !isEntraRoles">· {{ progress.itemsScanned ?? 0 }} éléments parcourus</template>
+          <template v-else-if="!isDomains && !isSage && !isEntraRoles && !isAd">· {{ progress.itemsScanned ?? 0 }} éléments parcourus</template>
           <template v-if="progress.permissionsTotal">· partages analysés {{ progress.permissionsChecked ?? 0 }}/{{ progress.permissionsTotal }}</template>
           <template v-if="progress.authors === 'running'">· recherche des auteurs dans le journal d'audit Microsoft 365…</template>
           · {{ progress.added ?? 0 }} ligne(s) ajoutée(s)<template v-if="progress.duplicates">, {{ progress.duplicates }} déjà présente(s)</template>
@@ -534,15 +536,15 @@ function sendEmails() {
           <UInput
             v-model="search"
             icon="i-lucide-search"
-            :placeholder="isEntraRoles ? 'Rechercher (rôle, titulaire, valideur…)' : 'Rechercher (ressource, bénéficiaire, valideur…)'"
+            :placeholder="isEntraRoles ? 'Rechercher (rôle, titulaire, valideur…)' : isAd ? 'Rechercher (groupe, compte, valideur…)' : 'Rechercher (ressource, bénéficiaire, valideur…)'"
             aria-label="Rechercher dans les lignes"
             class="w-full sm:w-80"
           />
           <USelect v-model="filter" :items="[...filters]" icon="i-lucide-list-filter" aria-label="Filtrer par état" class="w-56" />
-          <USelectMenu v-model="siteFilter" :items="siteOptions" multiple icon="i-lucide-globe" :placeholder="isSage ? 'Toutes les sociétés' : isEntraRoles || isMailboxes ? 'Tous les tenants' : 'Tous les sites'" aria-label="Filtrer par site" class="w-48" />
+          <USelectMenu v-model="siteFilter" :items="siteOptions" multiple icon="i-lucide-globe" :placeholder="isSage ? 'Toutes les sociétés' : isEntraRoles || isMailboxes ? 'Tous les tenants' : isAd ? 'Tous les domaines' : 'Tous les sites'" aria-label="Filtrer par site" class="w-48" />
           <USelectMenu v-model="assigneeFilter" :items="assigneeOptions" multiple icon="i-lucide-user-round" placeholder="Tous les valideurs" aria-label="Filtrer par valideur" class="w-56" />
-          <USelectMenu v-model="accessFilter" :items="accessOptions" multiple icon="i-lucide-link" :placeholder="isSage ? 'Tous les groupes' : isEntraRoles ? 'Tous les niveaux et écarts' : 'Tous les accès'" aria-label="Filtrer par type d'accès" class="w-56" />
-          <USelectMenu v-model="typeFilter" :items="typeOptions" multiple icon="i-lucide-folder" :placeholder="isSage ? 'Tous les comptes' : isEntraRoles ? 'Tous les types de titulaire' : 'Tous les types'" aria-label="Filtrer par type de ressource" class="w-44" />
+          <USelectMenu v-model="accessFilter" :items="accessOptions" multiple icon="i-lucide-link" :placeholder="isSage ? 'Tous les groupes' : isEntraRoles || isAd ? 'Tous les niveaux et écarts' : 'Tous les accès'" aria-label="Filtrer par type d'accès" class="w-56" />
+          <USelectMenu v-model="typeFilter" :items="typeOptions" multiple icon="i-lucide-folder" :placeholder="isSage ? 'Tous les comptes' : isEntraRoles ? 'Tous les types de titulaire' : isAd ? 'Tous les types de compte' : 'Tous les types'" aria-label="Filtrer par type de ressource" class="w-44" />
         </div>
       </template>
 

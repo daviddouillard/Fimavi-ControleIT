@@ -29,9 +29,22 @@ const AUDIT_ACTIONS: Record<string, string> = {
   'settings.site_delete': 'Site SharePoint retiré'
 }
 
+/** Dates d'une ligne AD (AAAA-MM-JJ, ou « Jamais »). */
+const AD_DATES = new Set(['adLastLogon', 'adPasswordLastSet', 'adExportedAt'])
+
 /** Champs d'une ligne collectée, dans l'ordre d'affichage (les champs absents ne sont pas affichés). */
 const ITEM_FIELDS: [key: string, label: string][] = [
   ['tenant', 'Tenant'],
+  ['adDomain', 'Domaine AD'],
+  ['adGroup', 'Groupe AD'],
+  ['adGroupLevel', 'Niveau du groupe'],
+  ['adViaGroup', 'Membre via le groupe'],
+  ['adStatus', 'État du compte'],
+  ['adLastLogon', 'Dernière connexion'],
+  ['adPasswordLastSet', 'Mot de passe changé le'],
+  ['adPasswordNeverExpires', 'Mot de passe sans expiration'],
+  ['adDescription', 'Description du compte'],
+  ['adExportedAt', 'Date de l\'export AD'],
   ['roleName', 'Rôle Entra'],
   ['roleNameMicrosoft', 'Nom Microsoft du rôle'],
   ['roleLevel', 'Niveau de privilège'],
@@ -77,7 +90,7 @@ const ITEM_FIELDS: [key: string, label: string][] = [
 export function itemFields(data: Record<string, string>): { label: string, value: string }[] {
   return ITEM_FIELDS.filter(([key]) => data[key]).map(([key, label]) => ({
     label,
-    value: key === 'sageLogin' ? sageLoginText(data[key]!) : key === 'expiresAt' ? formatDateTime(data[key]) : key === 'domainExpiresAt' ? formatDate(data[key]) : data[key]!
+    value: key === 'sageLogin' ? sageLoginText(data[key]!) : key === 'expiresAt' ? formatDateTime(data[key]) : key === 'domainExpiresAt' || (AD_DATES.has(key) && data[key] !== 'Jamais') ? formatDate(data[key]) : data[key]!
   }))
 }
 
