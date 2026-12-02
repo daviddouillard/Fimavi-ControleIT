@@ -58,3 +58,11 @@ La revue a été faite par un agent indépendant sur le diff, avec les angles OW
 - `npm run test:e2e` : 29/29. Nouveau test : création d'une session AD, fichier refusé avec son message, puis fichier accepté et ligne d'écart affichée.
 - `npm run audit:deps` : aucun avis bloquant.
 - Syntaxe du script vérifiée par l'analyseur PowerShell. Le script n'a pas pu être lancé sur ce poste, faute de module ActiveDirectory : premier essai à faire sur un serveur du domaine.
+
+## Complément : comptes désactivés écartés (2026-12-02)
+
+- Demande : ne pas remonter les comptes désactivés.
+- **Script** : un compte désactivé (bit 2 de `userAccountControl`) n'est plus écrit dans le fichier, ni comme membre d'un groupe ni comme ancien administrateur (`adminCount`). Le nombre d'appartenances ignorées est affiché à la fin.
+- **Import** : la collecte ignore aussi les lignes `Actif = Non`, pour un fichier produit par l'ancienne version du script. L'écart « compte désactivé » et la mention « Compte désactivé » disparaissent de l'écran.
+- **Sécurité** : filtre en lecture seule, sans nouvelle route ni donnée.
+- **TNR** : typecheck OK, `npm run test` 165/165, `npm run test:e2e` 29/29, `npm run audit:deps` sans avis bloquant, syntaxe du script vérifiée.

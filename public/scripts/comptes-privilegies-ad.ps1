@@ -15,6 +15,8 @@
   - membres des groupes ajoutés dans $GroupesSupplementaires ;
   - comptes marqués adminCount=1 qui ne sont plus dans aucun de ces groupes (anciens administrateurs).
 
+  Les comptes désactivés ne sont pas remontés : leur nombre est seulement affiché à la fin.
+
   Un groupe à privilèges imbriqué dans un autre (ex. Admins du domaine dans Administrateurs) n'est pas redéveloppé :
   ses membres sont listés sous son propre nom.
 
@@ -116,6 +118,13 @@ function New-Ligne($groupe, $objet, [string]$via) {
   }
 }
 
+# Comptes désactivés : non remontés (ils ne peuvent pas se connecter), seulement comptés.
+function Test-Desactive($objet) {
+  if (@($objet.objectClass) -contains 'foreignSecurityPrincipal') { return $false }
+  [bool]([int]($objet.userAccountControl | Select-Object -First 1) -band 2)
+}
+$desactives = 0
+
 $lignes = New-Object System.Collections.Generic.List[object]
 $sidsListes = @{}
 
@@ -134,6 +143,8 @@ function Expand-Groupe($racine, $groupe, [string]$via, $vus) {
       if ($sidsRacines.ContainsKey($m.objectSid.Value)) { continue }
       $chemin = if ($via) { "$via > $($m.name)" } else { $m.name }
       Expand-Groupe $racine (Get-Groupe $m.DistinguishedName) $chemin $vus
+    } elseif (Test-Desactive $m) {
+      $script:desactives++
     } else {
       $lignes.Add((New-Ligne $racine $m $via))
       if ($m.objectSid) { $sidsListes[$m.objectSid.Value] = $true }
@@ -148,10 +159,10 @@ foreach ($racine in $racines) {
 
 # Anciens administrateurs : adminCount=1 sans groupe à privilèges actuel (krbtgt exclu, toujours marqué).
 $orphelins = Get-ADObject -LDAPFilter '(&(objectClass=user)(adminCount=1))' -Properties $proprietes |
-  Where-Object { -not $sidsListes.ContainsKey($_.objectSid.Value) -and $_.objectSid.Value -ne "$sidDomaine-502" }
+  Where-Object { -not $sidsListes.ContainsKey($_.objectSid.Value) -and $_.objectSid.Value -ne "$sidDomaine-502" -and -not (Test-Desactive $_) }
 foreach ($o in $orphelins) { $lignes.Add((New-Ligne $null $o '')) }
 
 $lignes | Export-Csv -Path $Fichier -Delimiter ';' -NoTypeInformation -Encoding UTF8
 Write-Host ''
-Write-Host "$($lignes.Count) ligne(s) écrite(s) dans $Fichier" -ForegroundColor Green
+Write-Host "$($lignes.Count) ligne(s) écrite(s) dans $Fichier ($desactives appartenance(s) de comptes désactivés ignorée(s))" -ForegroundColor Green
 Write-Host 'Déposez ce fichier à la création de la session « Comptes à privilèges AD » dans ControleIT.'

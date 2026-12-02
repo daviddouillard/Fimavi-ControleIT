@@ -57,7 +57,6 @@ const anonymous = computed(() => props.data.access?.includes('Tout le monde'))
         <UBadge v-if="data.right" icon="i-lucide-key-round" :color="data.rightKey === 'full' ? 'warning' : 'neutral'" variant="soft" size="sm" :label="data.right" />
         <UBadge v-if="data.principalKind" :icon="data.partnerName ? 'i-lucide-handshake' : data.principalKind === 'Application' ? 'i-lucide-app-window' : 'i-lucide-user'" color="neutral" variant="soft" size="sm" :label="data.principalKind" />
         <UBadge v-if="data.principalUpn && data.principalOrigin" icon="i-lucide-server" color="neutral" variant="soft" size="sm" :label="data.principalOrigin" />
-        <UBadge v-if="data.adStatus === 'Désactivé' && !data.anomaly" icon="i-lucide-user-x" color="warning" variant="soft" size="sm" label="Compte désactivé" />
         <UBadge v-if="data.adViaGroup" icon="i-lucide-users" color="neutral" variant="soft" size="sm" :label="`Via le groupe ${data.adViaGroup}`" />
         <UBadge v-if="data.viaGroup" icon="i-lucide-users" color="neutral" variant="soft" size="sm" :label="`Via le groupe ${data.viaGroup}`" />
         <UBadge v-if="data.anomaly" icon="i-lucide-triangle-alert" color="error" variant="soft" size="sm" :label="data.anomaly" />

@@ -139,7 +139,8 @@ Lecture seule, dans chaque tenant analysé :
 | Fichier | Contient des informations sensibles (comptes d'administration, dates de connexion) : à déposer puis supprimer du poste, ne pas l'envoyer par email | ☐ |
 
 - Une ligne par compte et par groupe (et par groupe intermédiaire). Admins du domaine, Administrateurs de l'entreprise, Administrateurs du schéma et Administrateurs en rouge.
-- Écarts signalés (lignes en tête) : compte désactivé encore dans un groupe, ancien compte à privilèges (adminCount sans groupe), aucune connexion depuis plus de 90 jours, mot de passe qui n'expire jamais ou inchangé depuis plus d'un an, compte de travail quotidien (identifiant sans « adm », « admin » ni nom de compte de service) dans un groupe d'administration. Dates comparées à la date de l'export.
+- Comptes désactivés non remontés : le script les écarte (leur nombre est affiché à la fin) et l'import les ignore aussi.
+- Écarts signalés (lignes en tête) : ancien compte à privilèges (adminCount sans groupe), aucune connexion depuis plus de 90 jours, mot de passe qui n'expire jamais ou inchangé depuis plus d'un an, compte de travail quotidien (identifiant sans « adm », « admin » ni nom de compte de service) dans un groupe d'administration. Dates comparées à la date de l'export.
 - Pas de valideur suggéré : l'admin choisit.
 - « Retirer du groupe » crée une action pour l'IT, qui retire le compte du groupe **à la main** dans l'AD.
 

@@ -39,7 +39,6 @@ const ITEM_FIELDS: [key: string, label: string][] = [
   ['adGroup', 'Groupe AD'],
   ['adGroupLevel', 'Niveau du groupe'],
   ['adViaGroup', 'Membre via le groupe'],
-  ['adStatus', 'État du compte'],
   ['adLastLogon', 'Dernière connexion'],
   ['adPasswordLastSet', 'Mot de passe changé le'],
   ['adPasswordNeverExpires', 'Mot de passe sans expiration'],

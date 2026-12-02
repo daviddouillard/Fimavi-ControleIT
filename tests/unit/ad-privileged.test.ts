@@ -72,7 +72,6 @@ describe('AD : niveaux et écarts', () => {
 
   it('signale le premier écart qui s\'applique', () => {
     expect(adAnomaly(row())).toBeUndefined()
-    expect(adAnomaly(row({ enabled: 'Non', lastLogon: '' }))).toBe(AD_ANOMALIES.disabled)
     expect(adAnomaly(row({ group: '', groupSid: '' }))).toBe(AD_ANOMALIES.orphan)
     expect(adAnomaly(row({ lastLogon: '2026-08-01' }))).toBe(AD_ANOMALIES.inactive)
     expect(adAnomaly(row({ lastLogon: '' }))).toBe(AD_ANOMALIES.inactive)
@@ -97,7 +96,6 @@ describe('AD : lignes', () => {
         principalName: 'ADM David Douillard',
         adAccount: 'adm.ddouillard',
         principalKind: 'Utilisateur',
-        adStatus: 'Actif',
         adLastLogon: '2026-12-01',
         adExportedAt: '2026-12-02',
         adViaGroup: 'GG_Admins',

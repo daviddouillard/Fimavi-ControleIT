@@ -147,11 +147,11 @@ test('modèle « Comptes à privilèges AD » : fichier du script déposé, lign
   await create.click()
   await expect(page.getByText(/Colonnes inattendues/).first()).toBeVisible()
 
-  const csv = [header, 'fimavi.local;Admins du domaine;S-1-5-21-1-2-3-512;jdupont;Jean Dupont;Utilisateur;Non;;2025-04-10;2024-01-08;Non;1;;2026-12-02'].join('\r\n')
+  const csv = [header, 'fimavi.local;Admins du domaine;S-1-5-21-1-2-3-512;jdupont;Jean Dupont;Utilisateur;Oui;;2026-11-30;2026-10-01;Non;1;;2026-12-02'].join('\r\n')
   await dialog.getByLabel('Fichier CSV des comptes à privilèges AD').setInputFiles({ name: 'comptes-privilegies-ad.csv', mimeType: 'text/csv', buffer: Buffer.from(`﻿${csv}`) })
   await expect(dialog.getByText('comptes-privilegies-ad.csv · 1 ligne(s) à contrôler')).toBeVisible()
   await create.click()
   await page.waitForURL(/\/admin\/sessions\//)
-  await expect(page.getByText('Compte désactivé dans un groupe à privilèges').first()).toBeVisible({ timeout: 15_000 })
+  await expect(page.getByText(/Compte de travail quotidien dans un groupe/).first()).toBeVisible({ timeout: 15_000 })
   await expect(page.getByText('Admins du domaine').first()).toBeVisible()
 })

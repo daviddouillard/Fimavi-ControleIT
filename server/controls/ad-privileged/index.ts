@@ -12,7 +12,8 @@ export function adPrivilegedModule(): ControlModule {
     async collect(ctx: CollectionContext) {
       const config = adPrivilegedConfigSchema.parse(ctx.config)
       await ctx.progress({ site: config.domain, sitesDone: 0, sitesTotal: 1 })
-      await ctx.addLines(config.rows.map(adLine).sort(byExposure))
+      // Comptes désactivés : non remontés (le script les écarte déjà ; un ancien fichier peut encore en contenir).
+      await ctx.addLines(config.rows.filter(row => row.enabled === 'Oui').map(adLine).sort(byExposure))
       await ctx.progress({ sitesDone: 1, sitesTotal: 1 })
     }
   }

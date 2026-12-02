@@ -27,7 +27,6 @@ export const GROUP_LEVELS = {
 export const ORPHAN_GROUP = 'Aucun groupe (adminCount)'
 
 export const AD_ANOMALIES = {
-  disabled: 'Compte désactivé dans un groupe à privilèges',
   orphan: 'Ancien compte à privilèges (adminCount sans groupe)',
   inactive: 'Aucune connexion depuis plus de 90 jours',
   neverExpires: 'Mot de passe qui n\'expire jamais',
@@ -179,7 +178,6 @@ const daysBetween = (from: string, to: string) => Math.floor((Date.parse(to) - D
 
 /** Écart d'un compte, le premier qui s'applique ; dates comparées à la date d'export. */
 export function adAnomaly(row: AdRow): string | undefined {
-  if (row.enabled === 'Non') return AD_ANOMALIES.disabled
   if (groupLevel(row) === GROUP_LEVELS.orphan) return AD_ANOMALIES.orphan
   if (!row.lastLogon || daysBetween(row.lastLogon, row.exportedAt) > INACTIVE_DAYS) return AD_ANOMALIES.inactive
   const user = row.type === 'Utilisateur'
@@ -201,7 +199,6 @@ export function adLine(row: AdRow): ControlLine {
     principalName: name,
     adAccount: row.account,
     principalKind: row.type,
-    adStatus: row.enabled === 'Oui' ? 'Actif' : 'Désactivé',
     adLastLogon: row.lastLogon || 'Jamais',
     adExportedAt: row.exportedAt
   }
