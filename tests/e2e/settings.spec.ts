@@ -145,7 +145,7 @@ test('modèle « Comptes à privilèges AD » : fichier du script déposé, lign
   // Fichier refusé par le serveur : message lisible, la fenêtre reste ouverte.
   await dialog.getByLabel('Fichier CSV des comptes à privilèges AD').setInputFiles({ name: 'faux.csv', mimeType: 'text/csv', buffer: Buffer.from('Nom;Prénom\nA;B') })
   await create.click()
-  await expect(page.getByText(/Colonnes inattendues/)).toBeVisible()
+  await expect(page.getByText(/Colonnes inattendues/).first()).toBeVisible()
 
   const csv = [header, 'fimavi.local;Admins du domaine;S-1-5-21-1-2-3-512;jdupont;Jean Dupont;Utilisateur;Non;;2025-04-10;2024-01-08;Non;1;;2026-12-02'].join('\r\n')
   await dialog.getByLabel('Fichier CSV des comptes à privilèges AD').setInputFiles({ name: 'comptes-privilegies-ad.csv', mimeType: 'text/csv', buffer: Buffer.from(`﻿${csv}`) })
